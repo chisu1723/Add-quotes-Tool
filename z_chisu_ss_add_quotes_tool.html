@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>zChisu SS — Add Quotes</title>
+  <style>
+    :root{--bg:#1f2937;--panel:#2b2f33;--muted:#ff6b6b;--accent:#ff3333;--glass:rgba(255,0,0,0.06);}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,#111214 0%, #151618 100%);color:#ececec}
+    .container{max-width:920px;margin:36px auto;padding:28px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.6);}
+    header{display:flex;align-items:center;gap:14px}
+    .logo{width:64px;height:64px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#ff9b4a);display:flex;align-items:center;justify-content:center;font-weight:700;color:#111;font-size:20px}
+    h1{margin:0;font-size:22px}
+    p.lead{color:var(--muted);margin:6px 0 18px}
+    label{display:block;margin-bottom:8px;color:var(--muted)}
+    textarea{width:100%;min-height:140px;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:var(--panel);color:#f3f4f6;resize:vertical}
+    .row{display:flex;gap:12px;margin-top:12px}
+    button{background:var(--accent);border:none;color:#092018;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+    button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#ddd}
+    .results{margin-top:16px;background:var(--glass);padding:12px;border-radius:8px;min-height:110px;color:#f3f4f6;white-space:pre-wrap}
+    .small{font-size:13px;color:var(--muted);margin-top:8px}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    .controls{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
+    .copy-btn{background:#0ea5a0;color:#fff}
+    @media (max-width:560px){.row{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <header>
+      <div class="logo">zC</div>
+      <div>
+        <h1>zChisu SS</h1>
+        <p class="lead">Agrega comillas a cada ruta o línea — pega, formatea y copia.</p>
+      </div>
+    </header>
+
+    <form id="tool" onsubmit="return false" autocomplete="off">
+      <label for="input">Introduce tus rutas (una por línea):</label>
+      <textarea id="input" placeholder="C:\\Windows\\Prefetch\\example.exe" spellcheck="false"></textarea>
+
+      <div class="controls">
+        <button id="format">Format Paths</button>
+        <button id="clear" type="button" class="secondary">Clear</button>
+        <select id="quoteType" style="border-radius:8px;padding:8px;background:var(--panel);color:#fff;border:1px solid rgba(255,255,255,0.04)">
+          <option value='"'>&quot;Double quotes&quot;</option>
+          <option value="'">'Single quotes'</option>
+          <option value="">No quotes</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px"><input type="checkbox" id="wrapBackslashes"/> Escapar backslashes (\\)</label>
+      </div>
+
+      <div style="margin-top:14px">
+        <label>Resultados:</label>
+        <div id="results" class="results" contenteditable="false"></div>
+      </div>
+
+      <div class="row">
+        <button id="copy" type="button" class="copy-btn">Copy to Clipboard</button>
+        <button id="singleLine" type="button" class="secondary">Copy as single line</button>
+      </div>
+
+      <p class="small">Formato: cada línea se envuelve con la comilla seleccionada. Las líneas vacías se omiten.</p>
+      <footer>Hecho para zChisu SS • Puedes usar en local guardando este archivo como HTML</footer>
+
+      <div class="row" style="margin-top:12px">
+        <button id="exportTxt" type="button" class="secondary">Export as .txt</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const input = document.getElementById('input');
+    const results = document.getElementById('results');
+    const formatBtn = document.getElementById('format');
+    const clearBtn = document.getElementById('clear');
+    const copyBtn = document.getElementById('copy');
+    const singleBtn = document.getElementById('singleLine');
+    const quoteType = document.getElementById('quoteType');
+    const wrapBackslashes = document.getElementById('wrapBackslashes');
+
+    function processText(text){
+      const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(l=>l.length>0);
+      const q = quoteType.value;
+      return lines.map(line=>{
+        let out = line;
+        if(wrapBackslashes.checked) out = out.replace(/\\/g,'\\\\');
+        if(q) out = q + out + q;
+        return out;
+      }).join('\n');
+    }
+
+    formatBtn.addEventListener('click', ()=>{
+      const out = processText(input.value);
+      results.textContent = out;
+    });
+
+    clearBtn.addEventListener('click', ()=>{input.value='';results.textContent='';});
+
+    copyBtn.addEventListener('click', async ()=>{
+      try{
+        await navigator.clipboard.writeText(results.textContent);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(()=>copyBtn.textContent='Copy to Clipboard',1200);
+      }catch(e){
+        alert('No se pudo copiar automáticamente. Selecciona y copia manualmente.');
+      }
+    });
+
+    singleBtn.addEventListener('click', async ()=>{
+      const single = results.textContent.split(/\r?\n/).filter(Boolean).join(', ');
+      try{
+        await navigator.clipboard.writeText(single);
+        singleBtn.textContent='Copied!';
+        setTimeout(()=>singleBtn.textContent='Copy as single line',1200);
+      }catch(e){
+        alert('No se pudo copiar automáticamente. Selecciona y copia manualmente.');
+      }
+    });
+
+    // Export as TXT
+    document.getElementById('exportTxt').addEventListener('click', ()=>{
+      const blob = new Blob([results.textContent], {type:'text/plain'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'paths.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // Small UX: allow Ctrl+Enter to format
+    input.addEventListener('keydown', (e)=>{
+      if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){
+        e.preventDefault(); formatBtn.click();
+      }
+    });
+
+  </script>
+</body>
+</html>
